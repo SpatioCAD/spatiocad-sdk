@@ -13,7 +13,7 @@
     }
   },
   "bin": {
-    "spatiocad-cli": "./bin/spatiocad-cli.mjs"
+    "spatiocad-cli": "bin/spatiocad-cli.mjs"
   },
   "files": [
     "src",
@@ -29,7 +29,7 @@
   "homepage": "https://spatiocad.com",
   "repository": {
     "type": "git",
-    "url": "https://github.com/SpatioCAD/spatiocad-sdk.git",
+    "url": "git+https://github.com/SpatioCAD/spatiocad-sdk.git",
     "directory": "packages/node"
   },
   "engines": {
