@@ -10,9 +10,9 @@ This directory contains stripped, proprietary precompiled native binaries of the
 | :--- | :--- | :--- | :--- |
 | **Windows x64** | `native/win-x64/spatiocad_ffi.dll`, `spatiocad_ffi.dll.lib`, `libspatiocad_ffi.dll.a` | **Yes** | GitHub Releases & [`spatiocad.com/account?tab=downloads`](https://spatiocad.com/account?tab=downloads) |
 | **Android `arm64-v8a`** | `native/android/arm64-v8a/libspatiocad_ffi.so` | **Yes** | Maven / `.aar` release artifacts & `spatiocad.com/account?tab=downloads` |
-| **macOS Universal (`arm64` + `x86_64`)** | `native/macos-universal/libspatiocad_ffi.dylib` | Fetched on release | GitHub Releases (`SpatioCADCore-macos.tar.gz`) & `spatiocad.com/account?tab=downloads` |
-| **Apple XCFramework (macOS + iOS + iOS Simulator)** | `native/ios-xcframework/SpatioCADCore.xcframework` | Fetched on release | Swift Package Manager binary target release URL & `spatiocad.com/account?tab=downloads` |
-| **Linux x64 (`manylinux_2_28`)** | `native/linux-x64/libspatiocad_ffi.so` | Fetched on release | GitHub Releases (`spatiocad_ffi-linux-x64.tar.gz`) & `spatiocad.com/account?tab=downloads` |
+| **macOS Universal (`arm64` + `x86_64`)** | `native/macos-universal/libspatiocad_ffi.dylib` | **Yes** | GitHub Releases (`SpatioCADFFI.xcframework.zip`) & `spatiocad.com/account?tab=downloads` |
+| **Apple XCFramework (macOS + iOS + iOS Simulator)** | `SpatioCADFFI.xcframework.zip` | Via SPM `binaryTarget` / Releases | Swift Package Manager binary target release URL & `spatiocad.com/account?tab=downloads` |
+| **Linux x64 (`manylinux_2_28`)** | `native/linux-x64/libspatiocad_ffi.so` | **Yes** | Python `manylinux` `.whl` & `spatiocad.com/account?tab=downloads` |
 
 ## Symbol Stripping & Security
 All native binaries are compiled with LTO, `panic = "abort"`, `debug = 0`, and stripped symbols (no DWARF debug info, `.pdb`, or Rust source paths). Run `node scripts/check_zero_source.mjs .` at the repository root to verify.

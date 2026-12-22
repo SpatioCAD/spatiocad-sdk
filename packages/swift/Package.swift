@@ -19,8 +19,8 @@ let package = Package(
         // .binaryTarget(name: "SpatioCADCore", path: "../../native/ios-xcframework/SpatioCADCore.xcframework")
         .binaryTarget(
             name: "SpatioCADCore",
-            url: "https://github.com/SpatioCAD/spatiocad-sdk/releases/download/v0.1.0/SpatioCADCore.xcframework.zip",
-            checksum: "0000000000000000000000000000000000000000000000000000000000000000"
+            url: "https://github.com/SpatioCAD/spatiocad-sdk/releases/download/v0.1.0/SpatioCADFFI.xcframework.zip",
+            checksum: "871faebbcc577bdb545cd59904b70ffc8c36d862ec5cd785ad4109fbe48d5ead"
         ),
         .target(
             name: "CSpatioCAD",
