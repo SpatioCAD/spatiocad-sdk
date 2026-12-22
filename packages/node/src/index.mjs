@@ -65,8 +65,15 @@ export function resolveBridgeExecutablePath() {
   const p = path.join(PKG_ROOT, "native", platDir, "spatiocad_node_bridge");
   if (!fs.existsSync(p)) {
     const buildScript = path.join(REPO_ROOT, "scripts/build_node_bridge.mjs");
+    const cSource = path.join(PKG_ROOT, "native/spatiocad_node_bridge.c");
     if (fs.existsSync(buildScript)) {
       execFileSync(process.execPath, [buildScript], { stdio: "inherit" });
+    } else if (fs.existsSync(cSource)) {
+      fs.mkdirSync(path.dirname(p), { recursive: true });
+      const cc = process.env.CC || (process.platform === "darwin" ? "clang" : "cc");
+      const args = ["-O2", cSource, "-o", p];
+      if (process.platform !== "darwin") args.push("-ldl");
+      execFileSync(cc, args, { stdio: "inherit" });
     }
   }
   if (!fs.existsSync(p)) {

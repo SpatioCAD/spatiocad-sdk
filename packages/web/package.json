@@ -53,7 +53,8 @@
   "homepage": "https://spatiocad.com",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/SpatioCAD/react-bim-editor.git"
+    "url": "git+https://github.com/SpatioCAD/spatiocad-sdk.git",
+    "directory": "packages/web"
   },
   "bugs": {
     "url": "https://spatiocad.com/contact"
