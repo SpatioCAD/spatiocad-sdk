@@ -15,6 +15,7 @@
     "packages/node"
   ],
   "scripts": {
+    "sync:artifacts": "node scripts/sync_sdk_artifacts.mjs",
     "build:node-bridge": "node scripts/build_node_bridge.mjs",
     "check:zero-source": "node scripts/check_zero_source.mjs .",
     "test:node": "node --test tests/node/*.test.mjs",
