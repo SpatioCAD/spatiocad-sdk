@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SpatioCAD &lt;spatiocad-floorplan&gt; Embed Demo</title>
+    <style>
+      html, body { margin: 0; padding: 0; height: 100%; background: #0e1116; color: #e5e7eb; font-family: system-ui, sans-serif; }
+      header { padding: 12px 16px; border-bottom: 1px solid #262b36; display: flex; justify-content: space-between; align-items: center; }
+      spatiocad-floorplan { display: block; width: 100%; height: calc(100vh - 52px); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>SpatioCAD Web Component Demo</strong>
+      <span>Get an SDK Key at <a href="https://spatiocad.com/account" style="color:#60a5fa">spatiocad.com/account</a></span>
+    </header>
+
+    <!--
+      Live demo SDK key restricted to demo origins ONLY (spatiocad.com, spatiocad.github.io, localhost).
+      Create your own domain-locked SDK key at https://spatiocad.com/account before deploying to production.
+      <spatiocad-floorplan> sends api-key securely via postMessage (never in the iframe URL).
+    -->
+    <spatiocad-floorplan
+      id="viewer"
+      api-key="sc_live_eu_fxqd0iwhL1WWGbn4B02iOkv9ugON8fiuhKLQi6IUzgA"
+      preset="floor-plan"
+      access-mode="rw"
+      country="PL"
+      theme="dark"
+      sample="true"
+    ></spatiocad-floorplan>
+
+    <script type="module">
+      import { registerWebComponents } from "../../packages/web/dist/index.mjs";
+      registerWebComponents();
+    </script>
+  </body>
+</html>

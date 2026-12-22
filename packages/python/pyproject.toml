@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel>=0.42"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spatiocad"
+version = "0.1.0"
+description = "Official SpatioCAD Python SDK: native CAD/BIM engine bindings (ctypes over stripped spatiocad_ffi) and BimEditor widget for Jupyter, Streamlit, and pywebview."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "SpatioCAD", email = "support@spatiocad.com" }]
+keywords = ["spatiocad", "cad", "bim", "dxf", "dwg", "floor-plan", "3d", "webassembly"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
+  "Operating System :: MacOS",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Multimedia :: Graphics :: 3D Modeling",
+]
+dependencies = []
+
+[project.optional-dependencies]
+streamlit = ["streamlit>=1.30.0"]
+webview = ["pywebview>=5.0"]
+jupyter = ["ipython>=8.0"]
+
+[project.urls]
+Homepage = "https://spatiocad.com"
+Documentation = "https://spatiocad.com/docs/sdk/python"
+Account = "https://spatiocad.com/account"
+Repository = "https://github.com/SpatioCAD/spatiocad-sdk"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["spatiocad*"]
+
+[tool.setuptools.package-data]
+spatiocad = [
+  "py.typed",
+  "*.pyi",
+  "native/*.dll",
+  "native/*.so",
+  "native/*.dylib",
+]

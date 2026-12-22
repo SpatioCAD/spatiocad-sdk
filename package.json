@@ -1,0 +1,27 @@
+{
+  "name": "spatiocad-sdk-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Official SpatioCAD Multi-Platform Binary SDK — MIT wrappers for Web/WASM, React, Node.js/CLI, Python, .NET (C#), C/C++, Swift/SwiftUI, and Android (Kotlin/Compose) backed by stripped proprietary SpatioCAD binaries.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SpatioCAD/spatiocad-sdk.git"
+  },
+  "homepage": "https://spatiocad.com",
+  "workspaces": [
+    "packages/web",
+    "packages/react",
+    "packages/node"
+  ],
+  "scripts": {
+    "build:node-bridge": "node scripts/build_node_bridge.mjs",
+    "check:zero-source": "node scripts/check_zero_source.mjs .",
+    "test:node": "node --test tests/node/*.test.mjs",
+    "test:c": "node scripts/run_c_tests.mjs",
+    "test": "npm run build:node-bridge && npm run test:c && npm run test:node && npm run check:zero-source"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

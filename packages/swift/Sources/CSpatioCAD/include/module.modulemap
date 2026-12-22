@@ -1,0 +1,4 @@
+module CSpatioCAD {
+    header "spatiocad.h"
+    export *
+}

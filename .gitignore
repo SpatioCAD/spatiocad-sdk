@@ -1,0 +1,36 @@
+# Dependencies & local caches
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.spatiocad-cache/
+
+# Compiled test / example executables & build outputs
+tests/c/*.exe
+tests/c/*.out
+tests/c/build/
+examples/**/build/
+examples/**/bin/
+examples/**/obj/
+examples/**/.build/
+packages/dotnet/bin/
+packages/dotnet/obj/
+packages/swift/.build/
+packages/android/build/
+packages/android/.gradle/
+packages/cpp/build/
+packages/python/dist/
+packages/python/build/
+packages/python/*.egg-info/
+
+# Keep prebuilt proprietary FFI binaries under native/ and node bridge executable tracked!
+!native/
+!native/**
+!packages/node/native/win-x64/spatiocad_node_bridge.exe
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

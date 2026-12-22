@@ -1,0 +1,2 @@
+-keep class com.spatiocad.sdk.SpatioCadNative { *; }
+-keep class com.spatiocad.sdk.SpatioCadDocument { *; }
