@@ -10,7 +10,7 @@ public sealed class SpatioCadException : Exception
 
 public sealed record SpatioCadInitOptions
 {
-    public required string ApiKey { get; init; }
+    public string? ApiKey { get; init; }
     public string? BundleId { get; init; }
     public string? Origin { get; init; }
     public string? CacheDir { get; init; }
@@ -19,35 +19,56 @@ public sealed record SpatioCadInitOptions
 
 public static class SpatioCadSdk
 {
+    internal const string KeylessDemoInfoMessage =
+        "[SpatioCAD] Running in keyless Demo Version mode (bottom-right & export/print watermark active). Get a license key to remove watermarks: https://spatiocad.com/account";
+
+    private static int _demoNoticeLogged;
+    private static bool _initialized;
+    private static bool _explicitKeyFailed;
+
+    internal static void LogDemoNoticeOnce()
+    {
+        if (Interlocked.Exchange(ref _demoNoticeLogged, 1) == 0)
+        {
+            Console.Error.WriteLine(KeylessDemoInfoMessage);
+        }
+    }
+
     public static string Version()
     {
         IntPtr ptr = SpatioCadNative.spatiocad_version();
         return Marshal.PtrToStringUTF8(ptr) ?? "0.0.0";
     }
 
-    public static string Init(SpatioCadInitOptions options)
+    public static string Init(SpatioCadInitOptions? options = null)
     {
-        ArgumentNullException.ThrowIfNull(options);
-        if (string.IsNullOrWhiteSpace(options.ApiKey))
-        {
-            throw new ArgumentException(
-                "ERR_LICENSE_REQUIRED: ApiKey is required (obtain one at https://spatiocad.com/account).",
-                nameof(options));
-        }
+        options ??= new SpatioCadInitOptions();
+        string? rawKey = options.ApiKey ?? Environment.GetEnvironmentVariable("SPATIOCAD_API_KEY");
+        string trimmedKey = rawKey?.Trim() ?? string.Empty;
 
         string cfgJson = JsonSerializer.Serialize(new
         {
-            apiKey = options.ApiKey.Trim(),
+            apiKey = trimmedKey,
             bundleId = options.BundleId,
             origin = options.Origin,
             cacheDir = options.CacheDir,
             endpoint = options.Endpoint,
         });
 
+        _explicitKeyFailed = false;
         int rc = SpatioCadNative.spatiocad_init(cfgJson);
         if (rc != 0)
         {
+            _initialized = false;
+            _explicitKeyFailed = !string.IsNullOrEmpty(trimmedKey);
             throw new SpatioCadException(SpatioCadNative.LastErrorOr("spatiocad_init failed"));
+        }
+
+        _initialized = true;
+        _explicitKeyFailed = false;
+        if (string.IsNullOrEmpty(trimmedKey))
+        {
+            LogDemoNoticeOnce();
         }
 
         return LicenseStatusJson();
@@ -58,7 +79,7 @@ public static class SpatioCadSdk
         IntPtr ptr = SpatioCadNative.spatiocad_license_status_json();
         if (ptr == IntPtr.Zero)
         {
-            throw new SpatioCadException(SpatioCadNative.LastErrorOr("SDK not initialized"));
+            throw new SpatioCadException(SpatioCadNative.LastErrorOr("SDK license status unavailable"));
         }
         return SpatioCadNative.TakeOwnedString(ptr);
     }
@@ -69,6 +90,10 @@ public static class SpatioCadSdk
         if (handle == IntPtr.Zero)
         {
             throw new SpatioCadException(SpatioCadNative.LastErrorOr("spatiocad_doc_new failed"));
+        }
+        if (!_initialized && !_explicitKeyFailed)
+        {
+            LogDemoNoticeOnce();
         }
         return new SpatioCadDocument(handle);
     }
@@ -92,6 +117,10 @@ public static class SpatioCadSdk
         if (handle == IntPtr.Zero)
         {
             throw new SpatioCadException(SpatioCadNative.LastErrorOr("spatiocad_doc_open_bytes failed"));
+        }
+        if (!_initialized && !_explicitKeyFailed)
+        {
+            LogDemoNoticeOnce();
         }
         return new SpatioCadDocument(handle);
     }

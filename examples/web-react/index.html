@@ -17,13 +17,12 @@
     </header>
 
     <!--
-      Live demo SDK key restricted to demo origins ONLY (spatiocad.com, spatiocad.github.io, localhost).
-      Create your own domain-locked SDK key at https://spatiocad.com/account before deploying to production.
-      <spatiocad-floorplan> sends api-key securely via postMessage (never in the iframe URL).
+      Runs immediately in keyless Demo Version mode (bottom-right & export/print watermark).
+      Pass an optional domain-locked SDK key from https://spatiocad.com/account via
+      api-key="sc_live_..." to remove watermarks (<spatiocad-floorplan> sends it via postMessage).
     -->
     <spatiocad-floorplan
       id="viewer"
-      api-key="sc_live_eu_fxqd0iwhL1WWGbn4B02iOkv9ugON8fiuhKLQi6IUzgA"
       preset="floor-plan"
       access-mode="rw"
       country="PL"

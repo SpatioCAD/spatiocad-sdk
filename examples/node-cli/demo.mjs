@@ -2,14 +2,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { SpatioCadSdk, buildEmbedUrl } from "../../packages/node/src/index.mjs";
 
-const apiKey = process.env.SPATIOCAD_API_KEY;
-if (!apiKey) {
-  console.error("Set SPATIOCAD_API_KEY (get an SDK key at https://spatiocad.com/account)");
-  process.exit(1);
-}
+const apiKey = process.env.SPATIOCAD_API_KEY?.trim() || undefined;
 
 const sdk = await SpatioCadSdk.init({
-  apiKey,
+  ...(apiKey ? { apiKey } : {}),
   bundleId: "com.spatiocad.example.node",
 });
 
@@ -28,7 +24,10 @@ try {
   console.log(`Exported ${dxf.length} bytes to ${outPath}`);
   await doc.close();
 
-  console.log("Embed URL (key omitted):", buildEmbedUrl({ apiKey, preset: "floor-plan", country: "PL" }));
+  console.log(
+    "Embed URL (key omitted):",
+    buildEmbedUrl({ ...(apiKey ? { apiKey } : {}), preset: "floor-plan", country: "PL" })
+  );
 } finally {
   await sdk.close();
 }

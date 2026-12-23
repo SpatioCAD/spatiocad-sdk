@@ -1,11 +1,12 @@
 import { useRef } from "react";
 import { BimEditor, type EditorRef } from "@spatiocad/react-bim-editor";
 
-// Live demo SDK key provisioned for demo origins ONLY (spatiocad.com, spatiocad.github.io, localhost).
-// For your own domain or application, create a free SDK key at https://spatiocad.com/account.
+// Optional SDK key from https://spatiocad.com/account to remove the Demo Version watermark.
+// When omitted, SpatioCAD runs in keyless Demo Version mode across all domains.
 const DEMO_API_KEY =
-  (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_SPATIOCAD_API_KEY) ||
-  "sc_live_eu_fxqd0iwhL1WWGbn4B02iOkv9ugON8fiuhKLQi6IUzgA";
+  (typeof import.meta !== "undefined" &&
+    (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_SPATIOCAD_API_KEY) ||
+  undefined;
 
 export function App() {
   const editorRef = useRef<EditorRef>(null);
@@ -21,7 +22,7 @@ export function App() {
         <BimEditor
           ref={editorRef}
           options={{
-            apiKey: DEMO_API_KEY,
+            ...(DEMO_API_KEY ? { apiKey: DEMO_API_KEY } : {}),
             preset: "floor-plan-editor",
             accessMode: "rw",
             country: "PL",

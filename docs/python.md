@@ -1,6 +1,6 @@
 # Python SDK (`spatiocad`)
 
-> **SDK Key Required**: Pass `api_key="sc_live_..."` or set `SPATIOCAD_API_KEY` from [`https://spatiocad.com/account`](https://spatiocad.com/account).
+> **Keyless Demo Mode & Optional SDK Key**: `spatiocad.init()`, `new_drawing()`, and `BimEditor()` work immediately **without** an `api_key` in keyless **Demo Version** mode (logs informational guidance via the `spatiocad` logger / `stderr`, and watermarks visual exports). Pass `api_key="sc_live_..."` or set `SPATIOCAD_API_KEY` from [`https://spatiocad.com/account`](https://spatiocad.com/account) to remove watermarks. Explicit invalid or expired keys still raise `SpatioCadError`.
 
 ## Native CAD/BIM Processing (`ctypes` over `spatiocad_ffi`)
 
@@ -8,8 +8,9 @@
 import os
 import spatiocad
 
+# Omit api_key for keyless Demo Version mode, or pass SPATIOCAD_API_KEY
 spatiocad.init(
-    api_key=os.environ["SPATIOCAD_API_KEY"],
+    api_key=os.environ.get("SPATIOCAD_API_KEY"),
     bundle_id="com.example.python-cad",
 )
 
@@ -25,7 +26,7 @@ with spatiocad.new_drawing(metric=True) as doc:
 from spatiocad import BimEditor
 
 editor = BimEditor(
-    api_key=os.environ["SPATIOCAD_API_KEY"],
+    api_key=os.environ.get("SPATIOCAD_API_KEY"),
     preset="floor-plan-editor",
     access_mode="rw",
     country="PL",

@@ -4,16 +4,17 @@
 #include <stdlib.h>
 
 int main(void) {
+    // Optional: omit SPATIOCAD_API_KEY for keyless Demo Version mode, or set sc_live_... to remove watermarks.
     const char* api_key = getenv("SPATIOCAD_API_KEY");
-    if (!api_key || !*api_key) {
-        fprintf(stderr, "Set SPATIOCAD_API_KEY (obtain at https://spatiocad.com/account)\n");
-        return 1;
-    }
 
     printf("SpatioCAD FFI version: %s\n", spatiocad_version());
 
     char cfg[1024];
-    snprintf(cfg, sizeof(cfg), "{\"apiKey\":\"%s\",\"bundleId\":\"com.spatiocad.example.c\"}", api_key);
+    if (api_key && *api_key) {
+        snprintf(cfg, sizeof(cfg), "{\"apiKey\":\"%s\",\"bundleId\":\"com.spatiocad.example.c\"}", api_key);
+    } else {
+        snprintf(cfg, sizeof(cfg), "{\"apiKey\":\"\",\"bundleId\":\"com.spatiocad.example.c\"}");
+    }
     if (spatiocad_init(cfg) != 0) {
         char* err = spatiocad_last_error();
         fprintf(stderr, "spatiocad_init failed: %s\n", err ? err : "unknown error");

@@ -10,6 +10,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const cTestSrc = path.join(rootDir, "tests/c/test_spatiocad_ffi.c");
 const cTestBin = path.join(rootDir, "tests/c/test_spatiocad_ffi.exe");
+const cppTestSrc = path.join(rootDir, "tests/c/test_spatiocad_cpp.cpp");
+const cppTestBin = path.join(rootDir, "tests/c/test_spatiocad_cpp.exe");
 const cppDemoSrc = path.join(rootDir, "examples/c-cpp/main.cpp");
 const cppDemoBin = path.join(rootDir, "tests/c/demo_cpp_check.exe");
 const includeDir = path.join(rootDir, "include");
@@ -50,7 +52,7 @@ execFileSync(
   { stdio: "inherit" }
 );
 
-// 2. Compile C++ wrapper example to verify C++17 RAII header compiles cleanly
+// 2. Compile C++ wrapper example & C++ runtime test against packages/cpp/include/SpatioCad.hpp
 execFileSync(
   "g++",
   [
@@ -64,6 +66,23 @@ execFileSync(
     importLib,
     "-o",
     cppDemoBin,
+  ],
+  { stdio: "inherit" }
+);
+
+execFileSync(
+  "g++",
+  [
+    "-O2",
+    "-std=c++17",
+    "-Wall",
+    "-Wextra",
+    `-I${includeDir}`,
+    `-I${cppIncludeDir}`,
+    cppTestSrc,
+    importLib,
+    "-o",
+    cppTestBin,
   ],
   { stdio: "inherit" }
 );
@@ -91,23 +110,28 @@ const rejectUrl = `http://127.0.0.1:${port}/reject`;
 const forgedUrl = `http://127.0.0.1:${port}/forged`;
 
 try {
-  await new Promise((resolve, reject) => {
-    const child = spawn(cTestBin, [rejectUrl, forgedUrl], {
-      stdio: "inherit",
-      env: {
-        ...process.env,
-        PATH: `${nativeWinDir};${process.env.PATH || ""}`,
-      },
+  const runExe = (binPath, label) =>
+    new Promise((resolve, reject) => {
+      const child = spawn(binPath, [rejectUrl, forgedUrl], {
+        stdio: "inherit",
+        env: {
+          ...process.env,
+          PATH: `${nativeWinDir};${process.env.PATH || ""}`,
+        },
+      });
+      child.on("error", reject);
+      child.on("exit", (code) => {
+        if (code === 0) resolve();
+        else reject(new Error(`${label} exited with code ${code}`));
+      });
     });
-    child.on("error", reject);
-    child.on("exit", (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(`C FFI test exited with code ${code}`));
-    });
-  });
+
+  await runExe(cTestBin, "C FFI test");
+  await runExe(cppTestBin, "C++ FFI runtime test");
 } finally {
   server.close();
   if (fs.existsSync(cTestBin)) fs.unlinkSync(cTestBin);
+  if (fs.existsSync(cppTestBin)) fs.unlinkSync(cppTestBin);
   if (fs.existsSync(cppDemoBin)) fs.unlinkSync(cppDemoBin);
   fs.rmSync(path.join(rootDir, ".spatiocad_c_test_cache"), { recursive: true, force: true });
 }

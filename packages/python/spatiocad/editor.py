@@ -1,17 +1,17 @@
 from __future__ import annotations
 
 import json
-import os
 from typing import Any, Optional, Sequence, Union
 from urllib.parse import urlencode, urlsplit
 
-from .document import SpatioCadError
+from .document import SpatioCadError, _log_demo_notice_once, _resolve_api_key
 
 
 class BimEditor:
     """
     Interactive SpatioCAD BIM & 2D/3D CAD editor widget for Jupyter, Streamlit, and pywebview.
-    Matches the React <BimEditor /> API and sends apiKey securely via postMessage handshake.
+    Matches the React <BimEditor /> API, runs in keyless Demo Version mode when api_key is omitted,
+    and sends optional api_key securely via postMessage handshake.
     """
 
     def __init__(
@@ -29,12 +29,10 @@ class BimEditor:
         sample: bool = True,
         height: int = 680,
     ) -> None:
-        resolved_key = (api_key if api_key is not None else os.environ.get("SPATIOCAD_API_KEY", "")).strip()
-        if not resolved_key:
-            raise SpatioCadError(
-                "ERR_LICENSE_REQUIRED: BimEditor requires api_key (get one at https://spatiocad.com/account)."
-            )
-        self.api_key = resolved_key
+        resolved_key = _resolve_api_key(api_key)
+        self.api_key: Optional[str] = resolved_key or None
+        if not self.api_key:
+            _log_demo_notice_once()
         self.base_url = base_url.strip() or "https://spatiocad.com/embed/"
         self.preset = preset
         self.access_mode = access_mode
@@ -69,7 +67,10 @@ class BimEditor:
 
     def render_html(self, *, element_id: str = "spatiocad-bim-editor") -> str:
         src = self.embed_url()
-        auth_payload = json.dumps({"type": "cadcraft:auth-sdk", "apiKey": self.api_key})
+        auth_dict: dict[str, Any] = {"type": "cadcraft:auth-sdk", "apiKey": self.api_key or ""}
+        if not self.api_key:
+            auth_dict["mode"] = "demo"
+        auth_payload = json.dumps(auth_dict)
         src_json = json.dumps(src)
         parsed = urlsplit(src)
         target_origin = json.dumps(

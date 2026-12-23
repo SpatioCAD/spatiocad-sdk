@@ -2,8 +2,12 @@
 
 #include "spatiocad.h"
 
+#include <atomic>
+#include <cctype>
 #include <cstdint>
+#include <iostream>
 #include <memory>
+#include <mutex>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -43,6 +47,36 @@ inline std::string json_escape(const std::string& raw) {
     out += "\"";
     return out;
 }
+inline std::string trim_copy(const std::string& raw) {
+    std::size_t start = 0;
+    while (start < raw.size() && std::isspace(static_cast<unsigned char>(raw[start]))) {
+        ++start;
+    }
+    std::size_t end = raw.size();
+    while (end > start && std::isspace(static_cast<unsigned char>(raw[end - 1]))) {
+        --end;
+    }
+    return raw.substr(start, end - start);
+}
+
+inline std::atomic<bool>& sdk_initialized_flag() {
+    static std::atomic<bool> flag{false};
+    return flag;
+}
+
+inline std::atomic<bool>& sdk_explicit_key_failed_flag() {
+    static std::atomic<bool> flag{false};
+    return flag;
+}
+
+inline void log_demo_notice_once() {
+    static std::once_flag once;
+    std::call_once(once, []() {
+        std::clog << "[SpatioCAD] Running in keyless Demo Version mode "
+                     "(bottom-right & export/print watermark active). "
+                     "Get a license key to remove watermarks: https://spatiocad.com/account\n";
+    });
+}
 }  // namespace detail
 
 struct InitOptions {
@@ -52,6 +86,8 @@ struct InitOptions {
     std::string cache_dir;
     std::string endpoint = "https://spatiocad.com/api/sdk/activate";
 };
+
+using SdkInitOptions = InitOptions;
 
 class Document {
 public:
@@ -73,6 +109,9 @@ public:
     static Document create_new(bool metric = true) {
         SpatioDoc* doc = spatiocad_doc_new(metric ? 1 : 0);
         if (!doc) throw SdkError(detail::last_error_or("spatiocad_doc_new failed"));
+        if (!detail::sdk_initialized_flag().load() && !detail::sdk_explicit_key_failed_flag().load()) {
+            detail::log_demo_notice_once();
+        }
         return Document(doc);
     }
 
@@ -80,6 +119,9 @@ public:
         if (bytes.empty()) throw SdkError("bytes must not be empty");
         SpatioDoc* doc = spatiocad_doc_open_bytes(name.c_str(), bytes.data(), bytes.size());
         if (!doc) throw SdkError(detail::last_error_or("spatiocad_doc_open_bytes failed"));
+        if (!detail::sdk_initialized_flag().load() && !detail::sdk_explicit_key_failed_flag().load()) {
+            detail::log_demo_notice_once();
+        }
         return Document(doc);
     }
 
@@ -135,19 +177,25 @@ public:
         return v ? std::string(v) : std::string();
     }
 
-    static std::string init(const InitOptions& opts) {
-        if (opts.api_key.empty()) {
-            throw SdkError("ERR_LICENSE_REQUIRED: api_key is required (https://spatiocad.com/account)");
-        }
-        std::string cfg = "{\"apiKey\":" + detail::json_escape(opts.api_key);
+    static std::string init(const InitOptions& opts = {}) {
+        const std::string trimmed_key = detail::trim_copy(opts.api_key);
+        std::string cfg = "{\"apiKey\":" + detail::json_escape(trimmed_key);
         if (!opts.bundle_id.empty()) cfg += ",\"bundleId\":" + detail::json_escape(opts.bundle_id);
         if (!opts.origin.empty()) cfg += ",\"origin\":" + detail::json_escape(opts.origin);
         if (!opts.cache_dir.empty()) cfg += ",\"cacheDir\":" + detail::json_escape(opts.cache_dir);
         if (!opts.endpoint.empty()) cfg += ",\"endpoint\":" + detail::json_escape(opts.endpoint);
         cfg += "}";
 
+        detail::sdk_explicit_key_failed_flag().store(false);
         if (spatiocad_init(cfg.c_str()) != 0) {
+            detail::sdk_initialized_flag().store(false);
+            detail::sdk_explicit_key_failed_flag().store(!trimmed_key.empty());
             throw SdkError(detail::last_error_or("spatiocad_init failed"));
+        }
+        detail::sdk_initialized_flag().store(true);
+        detail::sdk_explicit_key_failed_flag().store(false);
+        if (trimmed_key.empty()) {
+            detail::log_demo_notice_once();
         }
         return license_status_json();
     }

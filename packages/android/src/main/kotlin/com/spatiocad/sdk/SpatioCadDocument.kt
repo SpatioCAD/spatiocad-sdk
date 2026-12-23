@@ -6,12 +6,18 @@ class SpatioCadDocument private constructor(private var handle: Long) : Closeabl
     companion object {
         fun createNew(metric: Boolean = true): SpatioCadDocument {
             val h = SpatioCadNative.nativeDocNew(metric)
+            if (!SpatioCadNative.sdkInitialized && !SpatioCadNative.explicitKeyFailed) {
+                SpatioCadNative.logDemoNoticeOnce()
+            }
             return SpatioCadDocument(h)
         }
 
         fun openBytes(name: String, bytes: ByteArray): SpatioCadDocument {
             require(bytes.isNotEmpty()) { "Drawing bytes must not be empty" }
             val h = SpatioCadNative.nativeDocOpenBytes(name, bytes)
+            if (!SpatioCadNative.sdkInitialized && !SpatioCadNative.explicitKeyFailed) {
+                SpatioCadNative.logDemoNoticeOnce()
+            }
             return SpatioCadDocument(h)
         }
     }

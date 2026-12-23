@@ -86,11 +86,13 @@ function b64(str) {
   return Buffer.from(str, "utf8").toString("base64");
 }
 
-function assertApiKey(apiKey) {
-  if (typeof apiKey !== "string" || apiKey.trim().length === 0) {
-    throw new Error(
-      "ERR_LICENSE_REQUIRED: SpatioCAD SDK requires a valid apiKey (obtain one at https://spatiocad.com/account)."
-    );
+export const KEYLESS_DEMO_INFO_MESSAGE =
+  "[SpatioCAD] Running in keyless Demo Version mode (bottom-right & export/print watermark active). Get a license key to remove watermarks: https://spatiocad.com/account";
+
+function normalizeApiKey(apiKey) {
+  if (apiKey === undefined || apiKey === null) return "";
+  if (typeof apiKey !== "string") {
+    throw new TypeError("apiKey must be a string");
   }
   return apiKey.trim();
 }
@@ -153,16 +155,23 @@ export class SpatioCadSdk {
   #libraryPath;
   #initialized = false;
   #apiKey = null;
+  #demoNoticeLogged = false;
+  #explicitKeyFailed = false;
 
   constructor(options = {}) {
     this.#libraryPath = resolveNativeLibraryPath(options.libraryPath);
   }
 
   static async init(options = {}) {
-    const apiKey = assertApiKey(options?.apiKey ?? process.env.SPATIOCAD_API_KEY);
-    const sdk = new SpatioCadSdk({ libraryPath: options.libraryPath });
-    await sdk.init({ ...options, apiKey });
+    const sdk = new SpatioCadSdk({ libraryPath: options?.libraryPath });
+    await sdk.init(options);
     return sdk;
+  }
+
+  #logDemoNoticeOnce() {
+    if (this.#demoNoticeLogged) return;
+    this.#demoNoticeLogged = true;
+    console.error(KEYLESS_DEMO_INFO_MESSAGE);
   }
 
   async _ensureStarted() {
@@ -218,17 +227,28 @@ export class SpatioCadSdk {
   }
 
   async init(options = {}) {
-    const apiKey = assertApiKey(options?.apiKey ?? process.env.SPATIOCAD_API_KEY);
+    const apiKey = normalizeApiKey(options?.apiKey ?? process.env.SPATIOCAD_API_KEY);
     const payload = {
       apiKey,
-      bundleId: options.bundleId,
-      origin: options.origin,
-      cacheDir: options.cacheDir,
-      endpoint: options.endpoint || DEFAULT_ACTIVATE_ENDPOINT,
+      bundleId: options?.bundleId,
+      origin: options?.origin,
+      cacheDir: options?.cacheDir,
+      endpoint: options?.endpoint || DEFAULT_ACTIVATE_ENDPOINT,
     };
-    await this._request(`init\t${b64(JSON.stringify(payload))}`);
+    this.#explicitKeyFailed = false;
+    try {
+      await this._request(`init\t${b64(JSON.stringify(payload))}`);
+    } catch (err) {
+      this.#initialized = false;
+      this.#apiKey = null;
+      this.#explicitKeyFailed = Boolean(apiKey);
+      throw err;
+    }
     this.#initialized = true;
-    this.#apiKey = apiKey;
+    this.#apiKey = apiKey || null;
+    if (!apiKey) {
+      this.#logDemoNoticeOnce();
+    }
     return this.licenseStatus();
   }
 
@@ -238,10 +258,10 @@ export class SpatioCadSdk {
   }
 
   async newDrawing({ metric = true } = {}) {
-    if (!this.#initialized) {
-      throw new Error("ERR_LICENSE_REQUIRED: Call sdk.init({ apiKey }) before creating documents.");
-    }
     const res = await this._request(`docNew\t${metric ? 1 : 0}`);
+    if (!this.#initialized && !this.#explicitKeyFailed) {
+      this.#logDemoNoticeOnce();
+    }
     return new SpatioCadDocument(this, res.docId);
   }
 
@@ -251,20 +271,26 @@ export class SpatioCadSdk {
   }
 
   async openBytes(name, bytes) {
-    if (!this.#initialized) {
-      throw new Error("ERR_LICENSE_REQUIRED: Call sdk.init({ apiKey }) before opening documents.");
-    }
     const buf = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes);
     const res = await this._request(
       `docOpenBytes\t${b64(name || "Drawing.dxf")}\t${buf.toString("base64")}`
     );
+    if (!this.#initialized && !this.#explicitKeyFailed) {
+      this.#logDemoNoticeOnce();
+    }
     return new SpatioCadDocument(this, res.docId);
   }
 
   async buildEmbedUrl(options = {}) {
-    const apiKey = assertApiKey(options?.apiKey ?? this.#apiKey ?? process.env.SPATIOCAD_API_KEY);
+    const apiKey = normalizeApiKey(options?.apiKey ?? this.#apiKey ?? process.env.SPATIOCAD_API_KEY);
+    const payload = { ...(options || {}) };
+    if (apiKey) {
+      payload.apiKey = apiKey;
+    } else {
+      delete payload.apiKey;
+    }
     const res = await this._request(
-      `buildEmbedUrl\t${b64(JSON.stringify({ ...(options || {}), apiKey }))}`
+      `buildEmbedUrl\t${b64(JSON.stringify(payload))}`
     );
     return res.url;
   }
@@ -282,6 +308,8 @@ export class SpatioCadSdk {
     this.#rl = null;
     this.#initialized = false;
     this.#apiKey = null;
+    this.#demoNoticeLogged = false;
+    this.#explicitKeyFailed = false;
   }
 }
 
@@ -290,9 +318,9 @@ export async function init(options = {}) {
 }
 
 export function buildEmbedUrl(options = {}) {
-  assertApiKey(options?.apiKey);
+  const apiKey = normalizeApiKey(options?.apiKey);
   const baseUrl =
-    typeof options.baseUrl === "string" && options.baseUrl.trim()
+    typeof options?.baseUrl === "string" && options.baseUrl.trim()
       ? options.baseUrl.trim()
       : SPATIOCAD_URLS.embed;
   const params = new URLSearchParams();
@@ -309,13 +337,13 @@ export function buildEmbedUrl(options = {}) {
     "features",
   ];
   for (const k of keys) {
-    if (options[k] !== undefined && options[k] !== null && String(options[k]).trim() !== "") {
+    if (options?.[k] !== undefined && options[k] !== null && String(options[k]).trim() !== "") {
       params.set(k, Array.isArray(options[k]) ? options[k].join(",") : String(options[k]));
     }
   }
-  if (options.sample !== undefined) params.set("sample", options.sample ? "1" : "0");
-  if (options.persist !== undefined) params.set("persist", options.persist ? "1" : "0");
-  if (options.includeApiKeyInUrl === true) params.set("apiKey", options.apiKey.trim());
+  if (options?.sample !== undefined) params.set("sample", options.sample ? "1" : "0");
+  if (options?.persist !== undefined) params.set("persist", options.persist ? "1" : "0");
+  if (options?.includeApiKeyInUrl === true && apiKey) params.set("apiKey", apiKey);
   const qs = params.toString();
   if (!qs) return baseUrl;
   return `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}${qs}`;

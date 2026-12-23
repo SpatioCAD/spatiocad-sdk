@@ -1,11 +1,7 @@
 using SpatioCAD.Sdk;
 
+// Optional: omit SPATIOCAD_API_KEY for keyless Demo Version mode, or set sc_live_... to remove watermarks.
 string? apiKey = Environment.GetEnvironmentVariable("SPATIOCAD_API_KEY");
-if (string.IsNullOrWhiteSpace(apiKey))
-{
-    Console.Error.WriteLine("Set SPATIOCAD_API_KEY (obtain an SDK key at https://spatiocad.com/account)");
-    return 1;
-}
 
 Console.WriteLine($"SpatioCAD SDK version: {SpatioCadSdk.Version()}");
 string status = SpatioCadSdk.Init(new SpatioCadInitOptions

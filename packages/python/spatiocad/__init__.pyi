@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import Any, Optional, Sequence, Union
 
 DEFAULT_ACTIVATE_ENDPOINT: str
+KEYLESS_DEMO_INFO_MESSAGE: str
 
 class SpatioCadError(RuntimeError): ...
 
@@ -14,7 +15,7 @@ class SpatioCadDocument:
     def close(self) -> None: ...
 
 class BimEditor:
-    api_key: str
+    api_key: Optional[str]
     base_url: str
     preset: str
     access_mode: str

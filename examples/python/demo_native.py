@@ -8,9 +8,8 @@ import spatiocad
 
 
 def main() -> None:
-    api_key = os.environ.get("SPATIOCAD_API_KEY", "").strip()
-    if not api_key:
-        raise SystemExit("Set SPATIOCAD_API_KEY (obtain an SDK key at https://spatiocad.com/account)")
+    # Optional: omit SPATIOCAD_API_KEY for keyless Demo Version mode, or pass sc_live_... to remove watermarks.
+    api_key = os.environ.get("SPATIOCAD_API_KEY", "").strip() or None
 
     status = spatiocad.init(api_key=api_key, bundle_id="com.spatiocad.example.python")
     print("License status:", status)

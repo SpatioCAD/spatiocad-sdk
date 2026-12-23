@@ -2,7 +2,7 @@
 
 Official MIT-licensed Node.js & CLI wrapper for the stripped proprietary SpatioCAD native CAD/BIM engine (`spatiocad_ffi`).
 
-> **SDK Key Required**: Every third-party integration requires a valid SpatioCAD SDK Key (`sc_live_...`) generated in **[https://spatiocad.com/account](https://spatiocad.com/account)**. On first run, the SDK exchanges your `apiKey` once via `POST https://spatiocad.com/api/sdk/activate` for a locally cached **Ed25519** offline license certificate.
+> **Keyless Demo Mode & Optional SDK Key**: Every command and API works out of the box **without** an `apiKey` in keyless **Demo Version** mode (all features enabled; visual 2D/3D exports include a subtle `"Demo Version"` watermark and an informational message is logged to `stderr`). Pass an optional SpatioCAD SDK Key (`sc_live_...`) from **[https://spatiocad.com/account](https://spatiocad.com/account)** to remove watermarks. Explicit invalid or expired keys still fail deterministically.
 
 ## Installation
 
@@ -17,8 +17,9 @@ Point `SPATIOCAD_FFI_PATH` (or `libraryPath`) to the stripped platform binary (`
 ```js
 import { SpatioCadSdk } from "@spatiocad/sdk-node";
 
+// Omit apiKey for keyless Demo Version mode, or pass SPATIOCAD_API_KEY (sc_live_...)
 const sdk = await SpatioCadSdk.init({
-  apiKey: process.env.SPATIOCAD_API_KEY, // sc_live_...
+  apiKey: process.env.SPATIOCAD_API_KEY,
   bundleId: "com.example.my-bim-tool",
 });
 

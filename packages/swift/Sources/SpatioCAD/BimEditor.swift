@@ -3,7 +3,7 @@ import SwiftUI
 import WebKit
 
 public struct BimEditorOptions: Sendable {
-    public var apiKey: String
+    public var apiKey: String?
     public var baseUrl: String
     public var preset: String
     public var accessMode: String
@@ -14,7 +14,7 @@ public struct BimEditorOptions: Sendable {
     public var sample: Bool
 
     public init(
-        apiKey: String,
+        apiKey: String? = nil,
         baseUrl: String = "https://spatiocad.com/embed/",
         preset: String = "floor-plan",
         accessMode: String = "ro",
@@ -37,28 +37,16 @@ public struct BimEditorOptions: Sendable {
 }
 
 /// SwiftUI BIM Editor component matching React <BimEditor /> API.
-/// Strictly requires a non-empty apiKey and sends it via postMessage handshake.
+/// Runs in keyless Demo Version mode when apiKey is omitted and sends optional apiKey via postMessage handshake.
 public struct BimEditor: View {
     private let options: BimEditorOptions
 
-    public init(options: BimEditorOptions) {
+    public init(options: BimEditorOptions = BimEditorOptions()) {
         self.options = options
     }
 
     public var body: some View {
-        let trimmedKey = options.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmedKey.isEmpty {
-            VStack(spacing: 8) {
-                Text("SpatioCAD SDK Key Required")
-                    .font(.headline)
-                Text("Provide a valid apiKey from https://spatiocad.com/account.")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            .padding()
-        } else {
-            BimEditorWebView(options: options)
-        }
+        BimEditorWebView(options: options)
     }
 }
 
@@ -69,6 +57,9 @@ private struct BimEditorWebView: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(options: options) }
 
     func makeNSView(context: Context) -> WKWebView {
+        if resolvedTrimmedKey(options).isEmpty {
+            SpatioCadSdk.logDemoNoticeOnce()
+        }
         let view = WKWebView(frame: .zero, configuration: makeEditorConfiguration(options: options))
         view.navigationDelegate = context.coordinator
         load(view)
@@ -98,6 +89,9 @@ private struct BimEditorWebView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(options: options) }
 
     func makeUIView(context: Context) -> WKWebView {
+        if resolvedTrimmedKey(options).isEmpty {
+            SpatioCadSdk.logDemoNoticeOnce()
+        }
         let view = WKWebView(frame: .zero, configuration: makeEditorConfiguration(options: options))
         view.navigationDelegate = context.coordinator
         if let url = contextUrl(options: options) {
@@ -118,9 +112,13 @@ private struct BimEditorWebView: UIViewRepresentable {
 }
 #endif
 
+private func resolvedTrimmedKey(_ options: BimEditorOptions) -> String {
+    (options.apiKey ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+}
+
 private func makeEditorConfiguration(options: BimEditorOptions) -> WKWebViewConfiguration {
     let config = WKWebViewConfiguration()
-    let trimmedKey = options.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
+    let trimmedKey = resolvedTrimmedKey(options)
     if let data = try? JSONSerialization.data(withJSONObject: [trimmedKey]),
        let arrJson = String(data: data, encoding: .utf8) {
         let script = WKUserScript(
@@ -163,10 +161,14 @@ private func resolveTargetOrigin(baseUrl: String) -> String {
 }
 
 private func sendAuthHandshake(webView: WKWebView, options: BimEditorOptions) {
-    let msg: [String: String] = [
+    let trimmedKey = resolvedTrimmedKey(options)
+    var msg: [String: String] = [
         "type": "cadcraft:auth-sdk",
-        "apiKey": options.apiKey.trimmingCharacters(in: .whitespacesAndNewlines),
+        "apiKey": trimmedKey,
     ]
+    if trimmedKey.isEmpty {
+        msg["mode"] = "demo"
+    }
     guard
         let data = try? JSONSerialization.data(withJSONObject: msg),
         let json = String(data: data, encoding: .utf8)

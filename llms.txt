@@ -1,0 +1,14 @@
+# SpatioCAD Multi-Platform Binary SDK (`spatiocad-sdk`)
+
+> Official MIT-licensed multi-platform SDK wrappers for SpatioCAD (Web/WASM, React, Node.js/CLI, Python, .NET C#, C/C++, Swift/SwiftUI, Android/Kotlin) backed by stripped proprietary `spatiocad_ffi` binaries and WebAssembly runtime.
+
+- Keyless Demo Version Mode: Every SDK target works out of the box without an `apiKey`. All 2D/3D CAD & BIM features work while displaying a compact bottom-right "Demo Version" logo watermark, logging an informational console notice, and watermarking browser prints and visual 2D/3D exports (PDF, PNG/JPG, SVG, print sheets, 3D snapshots/renders).
+- Optional SDK Key (`sc_live_...`): Create a key at https://spatiocad.com/account to remove watermarks. Explicit invalid, expired, or origin/bundle-mismatched keys still fail deterministically.
+- Licensing & Ed25519 Offline Cache Guide: https://github.com/SpatioCAD/spatiocad-sdk/blob/main/docs/licensing.md
+- Web & React Guide: https://github.com/SpatioCAD/spatiocad-sdk/blob/main/docs/web-react.md
+- Node.js & CLI Guide: https://github.com/SpatioCAD/spatiocad-sdk/blob/main/docs/node-cli.md
+- Python Guide: https://github.com/SpatioCAD/spatiocad-sdk/blob/main/docs/python.md
+- Windows (.NET C# & C/C++) Guide: https://github.com/SpatioCAD/spatiocad-sdk/blob/main/docs/windows-dotnet-cpp.md
+- Apple (macOS/iOS Swift) Guide: https://github.com/SpatioCAD/spatiocad-sdk/blob/main/docs/apple-swift.md
+- Android (Kotlin/Compose) Guide: https://github.com/SpatioCAD/spatiocad-sdk/blob/main/docs/android-kotlin.md
+- Full LLM Code Reference: https://spatiocad.com/llms-full.txt

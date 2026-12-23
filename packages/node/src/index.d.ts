@@ -1,4 +1,5 @@
 export declare const DEFAULT_ACTIVATE_ENDPOINT: string;
+export declare const KEYLESS_DEMO_INFO_MESSAGE: string;
 
 export declare const SPATIOCAD_URLS: Readonly<{
   home: string;
@@ -11,8 +12,8 @@ export declare const SPATIOCAD_URLS: Readonly<{
 }>;
 
 export interface SpatioCadInitOptions {
-  /** Mandatory developer SDK key from https://spatiocad.com/account */
-  apiKey: string;
+  /** Optional developer SDK key from https://spatiocad.com/account (omit to run in keyless Demo Version mode with watermarks) */
+  apiKey?: string;
   bundleId?: string;
   origin?: string;
   cacheDir?: string;
@@ -22,6 +23,9 @@ export interface SpatioCadInitOptions {
 
 export interface SpatioCadLicenseStatus {
   initialized: boolean;
+  mode?: "uninitialized" | "demo" | "licensed";
+  demoWatermark?: boolean;
+  showDemoWatermark?: boolean;
   kid: string;
   plan: string;
   access: ("ro" | "rw")[];
@@ -40,7 +44,7 @@ export interface SpatioCadLicenseStatus {
 }
 
 export interface SpatioCadEmbedUrlOptions {
-  apiKey: string;
+  apiKey?: string;
   includeApiKeyInUrl?: boolean;
   baseUrl?: string;
   preset?: "full" | "floor-plan" | "floor-plan-editor" | "bim-viewer" | "interior-configurator";
@@ -64,17 +68,17 @@ export declare class SpatioCadDocument {
 
 export declare class SpatioCadSdk {
   constructor(options?: { libraryPath?: string });
-  static init(options: SpatioCadInitOptions): Promise<SpatioCadSdk>;
+  static init(options?: SpatioCadInitOptions): Promise<SpatioCadSdk>;
   version(): Promise<string>;
-  init(options: SpatioCadInitOptions): Promise<SpatioCadLicenseStatus>;
+  init(options?: SpatioCadInitOptions): Promise<SpatioCadLicenseStatus>;
   licenseStatus(): Promise<SpatioCadLicenseStatus>;
   newDrawing(options?: { metric?: boolean }): Promise<SpatioCadDocument>;
   openDrawing(filePath: string): Promise<SpatioCadDocument>;
   openBytes(name: string, bytes: Uint8Array | Buffer): Promise<SpatioCadDocument>;
-  buildEmbedUrl(options: SpatioCadEmbedUrlOptions): Promise<string>;
+  buildEmbedUrl(options?: SpatioCadEmbedUrlOptions): Promise<string>;
   close(): Promise<void>;
 }
 
-export declare function init(options: SpatioCadInitOptions): Promise<SpatioCadSdk>;
-export declare function buildEmbedUrl(options: SpatioCadEmbedUrlOptions): string;
+export declare function init(options?: SpatioCadInitOptions): Promise<SpatioCadSdk>;
+export declare function buildEmbedUrl(options?: SpatioCadEmbedUrlOptions): string;
 export declare function resolveNativeLibraryPath(customPath?: string): string;

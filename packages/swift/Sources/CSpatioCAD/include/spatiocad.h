@@ -26,6 +26,9 @@ const char* spatiocad_version(void);
  *     "cacheDir": "/path/to/cache",
  *     "endpoint": "https://spatiocad.com/api/sdk/activate"
  *   }
+ * If apiKey is omitted, null, or empty, initializes keyless demo watermark mode
+ * (all CAD/BIM features enabled, "Demo Version" watermark applied to visual exports).
+ * Explicitly passing an invalid or expired apiKey returns non-zero.
  * Returns 0 on success, non-zero on failure (call spatiocad_last_error() for details).
  */
 int32_t spatiocad_init(const char* config_json);
@@ -39,14 +42,15 @@ char* spatiocad_last_error(void);
 
 /**
  * Returns the active SDK license status as a newly allocated JSON string,
- * or NULL if not initialized.
+ * or NULL if an explicit apiKey failed or the license expired.
  * Caller MUST free non-NULL pointers with spatiocad_free_string().
  */
 char* spatiocad_license_status_json(void);
 
 /**
  * Opens a CAD drawing from raw bytes (DXF, DWG, SVG, SVGZ).
- * Requires an active valid license (ro or rw).
+ * Auto-enters keyless demo watermark mode if spatiocad_init() was not called,
+ * unless an earlier explicit apiKey failed.
  * Returns NULL on error (see spatiocad_last_error()).
  * Caller MUST close the returned handle with spatiocad_doc_close().
  */
@@ -54,7 +58,8 @@ SpatioDoc* spatiocad_doc_open_bytes(const char* name, const uint8_t* bytes, size
 
 /**
  * Creates a new empty drawing (metric != 0 for metric, 0 for imperial).
- * Requires an active rw license; returns NULL with ERR_LICENSE_RO_ONLY on ro licenses.
+ * Auto-enters keyless demo watermark mode if spatiocad_init() was not called;
+ * returns NULL with ERR_LICENSE_RO_ONLY on ro licenses or if an explicit apiKey failed.
  * Caller MUST close the returned handle with spatiocad_doc_close().
  */
 SpatioDoc* spatiocad_doc_new(int32_t metric);

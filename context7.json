@@ -1,0 +1,18 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "url": "https://context7.com/spatiocad/spatiocad-sdk",
+  "public_key": "pk_7iIlDCTdAsmPDQJxtRn1m",
+  "projectTitle": "SpatioCAD Multi-Platform SDK",
+  "description": "Multi-platform 2D/3D CAD & BIM SDKs (Web/JS, React, Node.js/CLI, Python, .NET, C/C++, Swift, Android) with keyless Demo Version watermark mode and optional sc_live_... SDK keys.",
+  "excludeFolders": [
+    "native",
+    "packages/node/native",
+    "tests",
+    "dist"
+  ],
+  "rules": [
+    "Omitted or empty apiKey runs in keyless Demo Version mode with all 2D/3D CAD & BIM features enabled and a bottom-right and print/export Demo Version watermark.",
+    "Pass a valid sc_live_... SDK key from https://spatiocad.com/account to remove viewport, print, and export watermarks; explicit invalid or expired keys return an error.",
+    "Use exact exported symbols per language: mount/<spatiocad-floorplan> (spatiocad), <BimEditor /> (@spatiocad/react-bim-editor), SpatioCadSdk.init (@spatiocad/sdk-node), spatiocad.init (Python), SpatioCadSdk.Init (.NET), SpatioCadNative.init (Android)."
+  ]
+}

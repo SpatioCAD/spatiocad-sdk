@@ -2,8 +2,8 @@ import SwiftUI
 import SpatioCAD
 
 struct BimEditorDemoView: View {
-    // Obtain an SDK key at https://spatiocad.com/account and configure bundleId allowlist.
-    private let apiKey = ProcessInfo.processInfo.environment["SPATIOCAD_API_KEY"] ?? ""
+    // Optional: omit SPATIOCAD_API_KEY for keyless Demo Version mode, or set sc_live_... to remove watermarks.
+    private let apiKey = ProcessInfo.processInfo.environment["SPATIOCAD_API_KEY"]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -19,7 +19,6 @@ struct BimEditorDemoView: View {
             )
         }
         .task {
-            guard !apiKey.isEmpty else { return }
             _ = try? SpatioCadSdk.initialize(
                 SpatioCadInitOptions(
                     apiKey: apiKey,

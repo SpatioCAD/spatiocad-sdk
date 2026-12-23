@@ -4,16 +4,15 @@
 #include <iostream>
 
 int main() {
+    // Optional: omit SPATIOCAD_API_KEY for keyless Demo Version mode, or set sc_live_... to remove watermarks.
     const char* env_key = std::getenv("SPATIOCAD_API_KEY");
-    if (!env_key || !*env_key) {
-        std::cerr << "Set SPATIOCAD_API_KEY from https://spatiocad.com/account\n";
-        return 1;
-    }
 
     try {
         std::cout << "SpatioCAD C++ SDK version: " << spatiocad::Sdk::version() << "\n";
         spatiocad::InitOptions opts;
-        opts.api_key = env_key;
+        if (env_key && *env_key) {
+            opts.api_key = env_key;
+        }
         opts.bundle_id = "com.spatiocad.example.cpp";
         auto status = spatiocad::Sdk::init(opts);
         std::cout << "License status: " << status << "\n";

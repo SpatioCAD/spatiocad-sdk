@@ -2,7 +2,7 @@
 
 Official MIT-licensed thin wrappers, C/C++ headers, runnable examples, and documentation for embedding **SpatioCAD** — the 2D/3D BIM & CAD floor plan engine (`DWG`, `DXF`, `SVG`, `PDF`, `GLB`) — across **Web/React**, **Node.js/CLI**, **Python**, **Windows (.NET / C# / C++)**, **macOS/iOS (Swift / SwiftUI)**, and **Android (Kotlin / Jetpack Compose)**.
 
-> **Mandatory Developer SDK Key**: All third-party integrations require a valid SDK Key (`sc_live_...`) generated in your SpatioCAD Account Panel at **[`https://spatiocad.com/account`](https://spatiocad.com/account)**. Initializing any SDK target without a valid `apiKey` (or on an unauthorized domain/bundle ID) fails deterministically.
+> **Keyless Demo Mode & Optional SDK Key**: Every SpatioCAD target works immediately **without** an `apiKey` in keyless **Demo Version** mode — all 2D/3D CAD & BIM features run normally while showing a compact bottom-right **`Demo Version`** logo watermark, logging an informational console notice, and watermarking browser prints & visual exports (`PDF`, `PNG`/`JPG`, `SVG`, print sheets, 3D snapshots/renders). Create an optional SDK Key (`sc_live_...`) at **[`https://spatiocad.com/account`](https://spatiocad.com/account)** to remove watermarks. Explicitly passing an invalid, expired, or unauthorized `apiKey` still fails deterministically.
 
 ---
 
@@ -14,7 +14,7 @@ Official MIT-licensed thin wrappers, C/C++ headers, runnable examples, and docum
 | Platform | Package / Path | Editor Component | Native FFI Engine | Guide |
 | :--- | :--- | :--- | :--- | :--- |
 | **Web / `<spatiocad-floorplan>`** | `packages/web` (`spatiocad`) | `SpatioCAD.mount` / Web Component | Hosted / WASM runtime | [`docs/web-react.md`](docs/web-react.md) |
-| **React** | `packages/react` (`@spatiocad/react-bim-editor`) | `<BimEditor options={{ apiKey }} />` | `postMessage` handshake | [`docs/web-react.md`](docs/web-react.md) |
+| **React** | `packages/react` (`@spatiocad/react-bim-editor`) | `<BimEditor options={{ preset: "floor-plan" }} />` | `postMessage` handshake | [`docs/web-react.md`](docs/web-react.md) |
 | **Node.js / CLI** | `packages/node` (`@spatiocad/sdk-node`) | `buildEmbedUrl()` | `SpatioCadSdk` / `spatiocad-cli` | [`docs/node-cli.md`](docs/node-cli.md) |
 | **Python** | `packages/python` (`spatiocad`) | `BimEditor` (Jupyter/Streamlit/pywebview) | `ctypes` over `spatiocad_ffi` | [`docs/python.md`](docs/python.md) |
 | **.NET (C#)** | `packages/dotnet` (`SpatioCAD.BimEditor`) | `BimEditorControl` (WebView2) | `SpatioCadDocument` P/Invoke | [`docs/windows-dotnet-cpp.md`](docs/windows-dotnet-cpp.md) |
@@ -24,16 +24,16 @@ Official MIT-licensed thin wrappers, C/C++ headers, runnable examples, and docum
 
 ---
 
-## Quick Start: SDK Key & Licensing
+## Quick Start: Keyless Demo Mode & Optional SDK Key
 
-1. Sign in at **[`https://spatiocad.com/account`](https://spatiocad.com/account)** and create an SDK Key (`sc_live_...`).
-2. Configure:
+1. **Zero-Key Start**: Omit `apiKey` in any wrapper to run immediately in **Demo Version** mode (full CAD/BIM features with `"Demo Version"` watermark on viewports, prints, and visual exports).
+2. **Remove Watermarks (Optional)**: Sign in at **[`https://spatiocad.com/account`](https://spatiocad.com/account)** and create an SDK Key (`sc_live_...`).
    - **Access Mode**: `ro` (read-only viewer, blocks mutations) or `rw` (full authoring + `new_drawing` + `exec`).
    - **Allowed Origins / Domains** (for Web/React/Embeds): e.g. `example.com`, `localhost`.
    - **Allowed App Bundle IDs** (for Desktop/Mobile native FFI): e.g. `com.example.myapp`.
 3. Pass `apiKey` during SDK initialization. The native core & WASM runtime activate via `POST https://spatiocad.com/api/sdk/activate`, cache the **Ed25519-signed license certificate** locally, refresh silently after **7 days**, and support a **30-day offline grace window**.
 
-See [`docs/licensing.md`](docs/licensing.md) for full details on Ed25519 verification, offline caching, `ro`/`rw` enforcement, and white-label plans.
+See [`docs/licensing.md`](docs/licensing.md) for full details on keyless Demo Version mode, Ed25519 verification, offline caching, `ro`/`rw` enforcement, and white-label plans.
 
 ---
 
@@ -44,4 +44,4 @@ npm test
 node scripts/check_zero_source.mjs .
 ```
 
-`npm test` compiles the Node FFI bridge and C test binary against `include/spatiocad.h` and `native/win-x64/spatiocad_ffi.dll`, validates deterministic rejection of missing/invalid `apiKey`s and embed URL handling, tests `@spatiocad/sdk-node` and `spatiocad-cli`, and scans the entire tree (and any binary archives) to ensure **zero `.rs` / `Cargo.toml` / `Cargo.lock` / private key / unstripped DWARF debug sections**.
+`npm test` compiles the Node FFI bridge and C test binary against `include/spatiocad.h` and `native/win-x64/spatiocad_ffi.dll`, validates keyless Demo Version mode alongside deterministic rejection of invalid/expired `apiKey`s and embed URL handling, tests `@spatiocad/sdk-node` and `spatiocad-cli`, and scans the entire tree (and any binary archives) to ensure **zero `.rs` / `Cargo.toml` / `Cargo.lock` / private key / unstripped DWARF debug sections**.

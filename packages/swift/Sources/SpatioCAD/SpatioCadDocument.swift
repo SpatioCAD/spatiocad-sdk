@@ -16,14 +16,14 @@ public enum SpatioCadError: LocalizedError {
 }
 
 public struct SpatioCadInitOptions: Sendable {
-    public var apiKey: String
+    public var apiKey: String?
     public var bundleId: String?
     public var origin: String?
     public var cacheDir: String?
     public var endpoint: String
 
     public init(
-        apiKey: String,
+        apiKey: String? = nil,
         bundleId: String? = Bundle.main.bundleIdentifier,
         origin: String? = nil,
         cacheDir: String? = nil,
@@ -37,20 +37,51 @@ public struct SpatioCadInitOptions: Sendable {
     }
 }
 
+private enum SpatioCadDemoNotice {
+    private static let lock = NSLock()
+    private static var logged = false
+    private static var initialized = false
+    private static var explicitKeyFailed = false
+
+    static let message =
+        "[SpatioCAD] Running in keyless Demo Version mode (bottom-right & export/print watermark active). Get a license key to remove watermarks: https://spatiocad.com/account"
+
+    static func logOnce() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard !logged else { return }
+        logged = true
+        print(message)
+    }
+
+    static func setState(initialized initFlag: Bool, explicitFailed: Bool) {
+        lock.lock()
+        defer { lock.unlock() }
+        initialized = initFlag
+        explicitKeyFailed = explicitFailed
+    }
+
+    static func shouldLogImplicitDemo() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return !initialized && !explicitKeyFailed
+    }
+}
+
 public enum SpatioCadSdk {
     public static func version() -> String {
         guard let ptr = spatiocad_version() else { return "0.0.0" }
         return String(cString: ptr)
     }
 
+    static func logDemoNoticeOnce() {
+        SpatioCadDemoNotice.logOnce()
+    }
+
     @discardableResult
-    public static func initialize(_ options: SpatioCadInitOptions) throws -> String {
-        let trimmedKey = options.apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmedKey.isEmpty else {
-            throw SpatioCadError.licenseRequired(
-                "ERR_LICENSE_REQUIRED: apiKey is required (obtain one at https://spatiocad.com/account)."
-            )
-        }
+    public static func initialize(_ options: SpatioCadInitOptions = SpatioCadInitOptions()) throws -> String {
+        let rawKey = options.apiKey ?? ProcessInfo.processInfo.environment["SPATIOCAD_API_KEY"] ?? ""
+        let trimmedKey = rawKey.trimmingCharacters(in: .whitespacesAndNewlines)
 
         var payload: [String: Any] = [
             "apiKey": trimmedKey,
@@ -65,22 +96,28 @@ public enum SpatioCadSdk {
             throw SpatioCadError.nativeFailure("Failed to serialize config JSON")
         }
 
+        SpatioCadDemoNotice.setState(initialized: false, explicitFailed: false)
         let rc = jsonStr.withCString { spatiocad_init($0) }
         if rc != 0 {
+            SpatioCadDemoNotice.setState(initialized: false, explicitFailed: !trimmedKey.isEmpty)
             throw SpatioCadError.nativeFailure(lastError(fallback: "spatiocad_init failed"))
+        }
+        SpatioCadDemoNotice.setState(initialized: true, explicitFailed: false)
+        if trimmedKey.isEmpty {
+            SpatioCadDemoNotice.logOnce()
         }
         return try licenseStatusJson()
     }
 
     public static func licenseStatusJson() throws -> String {
         guard let ptr = spatiocad_license_status_json() else {
-            throw SpatioCadError.nativeFailure(lastError(fallback: "SDK not initialized"))
+            throw SpatioCadError.nativeFailure(lastError(fallback: "SDK license status unavailable"))
         }
         defer { spatiocad_free_string(ptr) }
         return String(cString: ptr)
     }
 
-    public static func buildEmbedUrl(options: [String: Any]) throws -> String {
+    public static func buildEmbedUrl(options: [String: Any] = [:]) throws -> String {
         let data = try JSONSerialization.data(withJSONObject: options)
         let jsonStr = String(data: data, encoding: .utf8) ?? "{}"
         guard let ptr = jsonStr.withCString({ spatiocad_build_embed_url($0) }) else {
@@ -112,6 +149,9 @@ public final class SpatioCadDocument {
         guard let h = spatiocad_doc_new(metric ? 1 : 0) else {
             throw SpatioCadError.nativeFailure(SpatioCadSdk.lastError(fallback: "spatiocad_doc_new failed"))
         }
+        if SpatioCadDemoNotice.shouldLogImplicitDemo() {
+            SpatioCadDemoNotice.logOnce()
+        }
         return SpatioCadDocument(handle: h)
     }
 
@@ -127,6 +167,9 @@ public final class SpatioCadDocument {
         }
         guard let h = handle else {
             throw SpatioCadError.nativeFailure(SpatioCadSdk.lastError(fallback: "spatiocad_doc_open_bytes failed"))
+        }
+        if SpatioCadDemoNotice.shouldLogImplicitDemo() {
+            SpatioCadDemoNotice.logOnce()
         }
         return SpatioCadDocument(handle: h)
     }

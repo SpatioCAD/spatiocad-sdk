@@ -2,19 +2,40 @@ from __future__ import annotations
 
 import ctypes
 import json
+import logging
 import os
+import sys
 from pathlib import Path
 from typing import Any, Optional, Union
 
 from .ffi import SpatioCadFfi
 
 DEFAULT_ACTIVATE_ENDPOINT = "https://spatiocad.com/api/sdk/activate"
+KEYLESS_DEMO_INFO_MESSAGE = (
+    "[SpatioCAD] Running in keyless Demo Version mode "
+    "(bottom-right & export/print watermark active). "
+    "Get a license key to remove watermarks: https://spatiocad.com/account"
+)
 
+_logger = logging.getLogger("spatiocad")
 _DEFAULT_FFI: Optional[SpatioCadFfi] = None
+_DEMO_NOTICE_LOGGED = False
+_INITIALIZED = False
+_EXPLICIT_KEY_FAILED = False
 
 
 class SpatioCadError(RuntimeError):
     """Raised when SpatioCAD SDK initialization, licensing, or CAD operation fails."""
+
+
+def _log_demo_notice_once() -> None:
+    global _DEMO_NOTICE_LOGGED
+    if _DEMO_NOTICE_LOGGED:
+        return
+    _DEMO_NOTICE_LOGGED = True
+    _logger.info(KEYLESS_DEMO_INFO_MESSAGE)
+    if not _logger.hasHandlers() and not logging.getLogger().hasHandlers():
+        sys.stderr.write(f"{KEYLESS_DEMO_INFO_MESSAGE}\n")
 
 
 def _get_ffi(library_path: Optional[str] = None) -> SpatioCadFfi:
@@ -24,13 +45,11 @@ def _get_ffi(library_path: Optional[str] = None) -> SpatioCadFfi:
     return _DEFAULT_FFI
 
 
-def _require_api_key(api_key: Optional[str]) -> str:
-    resolved = (api_key if api_key is not None else os.environ.get("SPATIOCAD_API_KEY", "")).strip()
-    if not resolved:
-        raise SpatioCadError(
-            "ERR_LICENSE_REQUIRED: api_key is required. Obtain an SDK key at https://spatiocad.com/account"
-        )
-    return resolved
+def _resolve_api_key(api_key: Optional[str]) -> str:
+    raw = api_key if api_key is not None else os.environ.get("SPATIOCAD_API_KEY", "")
+    if not isinstance(raw, str):
+        raise TypeError("api_key must be a string or None")
+    return raw.strip()
 
 
 def version(library_path: Optional[str] = None) -> str:
@@ -48,7 +67,8 @@ def init(
     endpoint: str = DEFAULT_ACTIVATE_ENDPOINT,
     library_path: Optional[str] = None,
 ) -> dict[str, Any]:
-    key = _require_api_key(api_key)
+    global _INITIALIZED, _EXPLICIT_KEY_FAILED
+    key = _resolve_api_key(api_key)
     ffi = _get_ffi(library_path)
     cfg: dict[str, Any] = {"apiKey": key, "endpoint": endpoint}
     if bundle_id:
@@ -58,9 +78,16 @@ def init(
     if cache_dir:
         cfg["cacheDir"] = cache_dir
 
+    _EXPLICIT_KEY_FAILED = False
     rc = ffi.lib.spatiocad_init(json.dumps(cfg).encode("utf-8"))
     if rc != 0:
+        _INITIALIZED = False
+        _EXPLICIT_KEY_FAILED = bool(key)
         raise SpatioCadError(ffi.last_error())
+    _INITIALIZED = True
+    _EXPLICIT_KEY_FAILED = False
+    if not key:
+        _log_demo_notice_once()
     return license_status(library_path=library_path)
 
 
@@ -149,6 +176,8 @@ def open_bytes(name: str, data: Union[bytes, bytearray], library_path: Optional[
     handle = ffi.lib.spatiocad_doc_open_bytes(name.encode("utf-8"), buf, len(raw))
     if not handle:
         raise SpatioCadError(ffi.last_error())
+    if not _INITIALIZED and not _EXPLICIT_KEY_FAILED:
+        _log_demo_notice_once()
     return SpatioCadDocument(ffi, handle)
 
 
@@ -162,6 +191,8 @@ def new_drawing(metric: bool = True, library_path: Optional[str] = None) -> Spat
     handle = ffi.lib.spatiocad_doc_new(1 if metric else 0)
     if not handle:
         raise SpatioCadError(ffi.last_error())
+    if not _INITIALIZED and not _EXPLICIT_KEY_FAILED:
+        _log_demo_notice_once()
     return SpatioCadDocument(ffi, handle)
 
 
@@ -180,14 +211,15 @@ def build_embed_url(
     persist: Optional[bool] = None,
     library_path: Optional[str] = None,
 ) -> str:
-    key = _require_api_key(api_key)
+    key = _resolve_api_key(api_key)
     ffi = _get_ffi(library_path)
     opts: dict[str, Any] = {
         "baseUrl": base_url,
-        "apiKey": key,
         "includeApiKeyInUrl": include_api_key_in_url,
         "accessMode": access_mode,
     }
+    if key:
+        opts["apiKey"] = key
     if preset:
         opts["preset"] = preset
     if country:

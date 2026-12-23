@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
     <PackageId>SpatioCAD.BimEditor</PackageId>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
     <Authors>SpatioCAD</Authors>
     <Company>SpatioCAD</Company>
     <Description>Official SpatioCAD .NET SDK: WebView2 BimEditorControl and P/Invoke native CAD/BIM engine bindings over stripped spatiocad_ffi.dll. Requires an SDK Key from https://spatiocad.com/account.</Description>
