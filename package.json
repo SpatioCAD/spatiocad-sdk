@@ -1,6 +1,6 @@
 {
   "name": "spatiocad-sdk-monorepo",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Official SpatioCAD Multi-Platform Binary SDK — MIT wrappers for Web/WASM, React, Node.js/CLI, Python, .NET (C#), C/C++, Swift/SwiftUI, and Android (Kotlin/Compose) backed by stripped proprietary SpatioCAD binaries.",
   "license": "MIT",
